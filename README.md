@@ -29,8 +29,8 @@ git clone https://github.com/Juarrow/jrw-comfy-gpu-stats.git jrw-gpu-stats
 
 Drag the header to move or either edge to resize. In **Settings → JRW GPU Stats → Monitor**, choose **ComfyUI** (follows the active theme by default) or **jrw** (original dark colors). **Transparent background** works with either theme and defaults to off.
 
-The same settings control visibility, **High density** (on by default) and the refresh interval (1–10 seconds, default 3).
+**Keep behind UI panels** is on by default so the console and sidebars can cover the overlay. Turn it off to float above them. The same settings control visibility, **High density** (on by default) and the refresh interval (1–10 seconds, default 3).
 
 <a href="docs/screenshots/settings.png">
-  <img src="docs/screenshots/settings.png" width="640" alt="JRW GPU Stats monitor settings with a 3-second refresh interval, high density enabled and the ComfyUI theme selected">
+  <img src="docs/screenshots/settings.png" width="640" alt="JRW GPU Stats settings with a 3-second refresh interval, the jrw theme, High density and Keep behind UI panels enabled">
 </a>

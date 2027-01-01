@@ -7,6 +7,7 @@ const ENABLED = "JRW GPU Stats.Monitor.Enabled";
 const DENSITY = "JRW GPU Stats.Monitor.HighDensity";
 const THEME = "JRW GPU Stats.Monitor.Theme";
 const TRANSPARENT = "JRW GPU Stats.Monitor.TransparentBackground";
+const BEHIND_PANELS = "JRW GPU Stats.Monitor.KeepBehindPanels";
 const DEFAULT_THEME = "ComfyUI";
 const POSITION = ID + ".position";
 const GRIP_HINT = "Drag to move · Drag either edge to resize";
@@ -14,6 +15,7 @@ let enabled = true;
 let highDensity = true;
 let theme = DEFAULT_THEME;
 let transparent = false;
+let behindPanels = true;
 let updateLayout;
 const dash = "—";
 let seconds = DEFAULT_SECONDS;
@@ -56,6 +58,22 @@ function changeTransparency(value) {
     document.getElementById(ID)?.toggleAttribute("data-transparent", transparent);
 }
 
+function mountPanel(host) {
+    // The canvas and the panel splitter have separate stacking contexts.
+    // Keep the overlay outside the canvas's pan/zoom transform.
+    const canvas = document.getElementById("graph-canvas") ?? app.canvas?.canvas;
+    const layer = behindPanels && canvas?.isConnected ? canvas.parentElement : null;
+    const parent = layer ?? document.body;
+    host.toggleAttribute("data-behind-panels", behindPanels);
+    if (host.parentElement !== parent) parent.append(host);
+}
+
+function changeLayer(value) {
+    behindPanels = value !== false;
+    const host = document.getElementById(ID);
+    if (host) mountPanel(host);
+}
+
 function row(id, name) {
     return `<div class="row" id="${id}">
         <span class="label">${name}</span>
@@ -95,12 +113,14 @@ function createPanel() {
     css.href = new URL("./monitor.css", import.meta.url).href;
     host.style.visibility = "hidden";
     css.onload = () => {
+        // Moving the shadow host can reload the stylesheet.
+        css.onload = null;
         positionPanel(host, root.querySelector(".grip"));
         host.style.visibility = "visible";
     };
     css.onerror = () => host.remove();
     root.prepend(css);
-    document.body.append(host);
+    mountPanel(host);
 
     const el = (id) => root.getElementById(id);
     function meter(id, value, suffix = "%", detail = "") {
@@ -264,6 +284,13 @@ app.registerExtension({
         defaultValue: true,
         onChange: showOverlay,
     }, {
+        id: BEHIND_PANELS,
+        name: "Keep behind UI panels",
+        tooltip: "Let the console, sidebars and menus cover the overlay. Turn off to float above the canvas UI.",
+        type: "boolean",
+        defaultValue: true,
+        onChange: changeLayer,
+    }, {
         id: THEME,
         name: "Theme",
         tooltip: "Follow ComfyUI’s colors or use the original jrw dark palette.",
@@ -299,6 +326,7 @@ app.registerExtension({
         if (document.getElementById(ID)) return;
         const settings = app.extensionManager?.setting;
         showOverlay(settings?.get(ENABLED) ?? enabled);
+        changeLayer(settings?.get(BEHIND_PANELS) ?? behindPanels);
         changeTheme(settings?.get(THEME) ?? theme);
         changeTransparency(settings?.get(TRANSPARENT) ?? transparent);
         changeDensity(settings?.get(DENSITY) ?? highDensity);

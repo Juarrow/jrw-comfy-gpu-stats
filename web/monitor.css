@@ -37,6 +37,7 @@
     pointer-events: none;
     color-scheme: inherit;
 }
+:host([data-behind-panels]) { z-index: 1; }
 :host([data-theme="jrw"]) {
     --jrw-bg: rgb(26 31 39 / 97%);
     --jrw-text: #eef1f5;
