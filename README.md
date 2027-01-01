@@ -14,4 +14,6 @@ git clone https://github.com/Juarrow/jrw-comfy-gpu-stats.git jrw-gpu-stats
 
 ## Controls
 
-Drag the header to move or either edge to resize. In **Settings → JRW GPU Stats → Monitor**, toggle the overlay, turn off **High density** (on by default) or set the refresh interval (1–10 seconds, default 3).
+Drag the header to move or either edge to resize. In **Settings → JRW GPU Stats → Monitor**, choose **ComfyUI** (follows the active theme by default) or **jrw** (original dark colors). **Transparent background** works with either theme and defaults to off.
+
+The same settings control visibility, **High density** (on by default) and the refresh interval (1–10 seconds, default 3).

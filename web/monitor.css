@@ -1,5 +1,20 @@
 :host {
     all: initial;
+    /* ComfyUI's palette variables inherit through the shadow root. */
+    --jrw-bg: var(--comfy-menu-bg, var(--interface-panel-surface, var(--bg-color, #202023)));
+    --jrw-text: var(--fg-color, var(--content-fg, #eee));
+    --jrw-border: var(--border-color, var(--interface-stroke, var(--jrw-divider)));
+    --jrw-divider: color-mix(in srgb, var(--jrw-text) 18%, var(--jrw-bg));
+    --jrw-label: color-mix(in srgb, var(--jrw-text) 78%, var(--jrw-bg));
+    --jrw-model: var(--jrw-text);
+    --jrw-track: color-mix(in srgb, var(--jrw-text) 15%, var(--jrw-bg));
+    --jrw-accent: var(--p-primary-color, var(--primary-color, #3699e8));
+    --jrw-load: color-mix(in srgb, var(--p-green-500, #29b868) 80%, var(--jrw-text));
+    --jrw-temp: color-mix(in srgb, var(--jrw-load) 50%, var(--jrw-text));
+    --jrw-vram: color-mix(in srgb, var(--p-amber-500, #e59b20) 80%, var(--jrw-text));
+    --jrw-handle: color-mix(in srgb, var(--jrw-text) 40%, var(--jrw-bg));
+    --jrw-hover: var(--jrw-accent);
+    --jrw-shadow: var(--interface-panel-box-shadow, 0 3px 14px #0003);
     position: fixed;
     top: 122px;
     right: 18px;
@@ -10,17 +25,39 @@
     width: min(458px, 100vw);
     max-width: 100vw;
     padding: 0;
-    background: rgb(26 31 39 / 97%);
-    border: 1px solid #363d47;
+    background: var(--jrw-bg);
+    border: 1px solid var(--jrw-border);
     border-radius: 8px;
-    box-shadow: 0 3px 14px #0003;
-    color: #eef1f5;
+    box-shadow: var(--jrw-shadow);
+    color: var(--jrw-text);
     font: 500 11px/1.3 "Segoe UI", system-ui, sans-serif;
     font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
     user-select: none;
     pointer-events: none;
+    color-scheme: inherit;
+}
+:host([data-theme="jrw"]) {
+    --jrw-bg: rgb(26 31 39 / 97%);
+    --jrw-text: #eef1f5;
+    --jrw-border: #363d47;
+    --jrw-divider: #343943;
+    --jrw-label: #a4acb7;
+    --jrw-model: #d3dae5;
+    --jrw-track: #303741;
+    --jrw-accent: #6ea8ed;
+    --jrw-load: #56c477;
+    --jrw-temp: #65cf82;
+    --jrw-vram: #e4ad43;
+    --jrw-handle: #515c69;
+    --jrw-hover: #8bbff7;
+    --jrw-shadow: 0 3px 14px #0003;
     color-scheme: dark;
+}
+:host([data-transparent]) {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
 }
 /* Keep readings inside the shadow tree, clear of both resize handles. */
 .panel {
@@ -33,7 +70,7 @@
 section { min-width: 0; }
 :host([data-layout="columns"]) section:first-child { padding-right: 10px; }
 :host([data-layout="columns"]) section + section {
-    border-left: 1px solid #343943;
+    border-left: 1px solid var(--jrw-divider);
     padding-left: 12px;
 }
 h2 {
@@ -54,11 +91,11 @@ h2 {
     text-overflow: ellipsis;
     letter-spacing: .1px;
     text-transform: none;
-    color: #d3dae5;
+    color: var(--jrw-model);
 }
 #model:empty { display: none; }
 #gpu, #temp { flex: none; white-space: nowrap; }
-#temp { color: #65cf82; letter-spacing: 0; }
+#temp { color: var(--jrw-temp); letter-spacing: 0; }
 .row {
     display: flex;
     align-items: center;
@@ -69,7 +106,7 @@ h2 {
 .label {
     flex: none;
     width: 36px;
-    color: #a4acb7;
+    color: var(--jrw-label);
     font-size: 10px;
     text-transform: uppercase;
     letter-spacing: .25px;
@@ -78,13 +115,13 @@ h2 {
     flex: 0 1 var(--track, 54px);
     height: 4px;
     min-width: 6px;
-    background: #303741;
+    background: var(--jrw-track);
     border-radius: 2px;
     overflow: hidden;
 }
-i { display: block; width: 0; height: 100%; background: #6ea8ed; }
-#load i { background: #56c477; }
-#vram i { background: #e4ad43; }
+i { display: block; width: 0; height: 100%; background: var(--jrw-accent); }
+#load i { background: var(--jrw-load); }
+#vram i { background: var(--jrw-vram); }
 #power .track { height: 1px; }
 .value { text-align: right; min-width: 26px; }
 .detail { font-size: 10px; }
@@ -129,10 +166,10 @@ i { display: block; width: 0; height: 100%; background: #6ea8ed; }
     height: 12px;
     width: 2px;
     border-radius: 2px;
-    background: #515c69;
+    background: var(--jrw-handle);
     transform: translateY(-50%);
 }
-.edge:hover::before { background: #8bbff7; }
+.edge:hover::before { background: var(--jrw-hover); }
 
 :host([data-layout="stack"]) .panel, :host([data-layout="rows"]) .panel {
     grid-template-columns: 1fr;
@@ -140,7 +177,7 @@ i { display: block; width: 0; height: 100%; background: #6ea8ed; }
 }
 :host([data-layout="stack"]) section + section,
 :host([data-layout="rows"]) section + section {
-    border-top: 1px solid #343943;
+    border-top: 1px solid var(--jrw-divider);
     padding-top: 4px;
 }
 :host([data-layout="line"]) .panel {
@@ -151,7 +188,7 @@ i { display: block; width: 0; height: 100%; background: #6ea8ed; }
 }
 :host([data-layout="line"]) section { display: contents; }
 :host([data-layout="line"]) section + section h2 {
-    border-left: 1px solid #343943;
+    border-left: 1px solid var(--jrw-divider);
     padding-left: 8px;
 }
 :host([data-layout="line"]) .grip { height: 100%; }

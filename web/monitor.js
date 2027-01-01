@@ -5,10 +5,15 @@ const SETTING = "JRW GPU Stats.Monitor.RefreshSeconds";
 const DEFAULT_SECONDS = 3;
 const ENABLED = "JRW GPU Stats.Monitor.Enabled";
 const DENSITY = "JRW GPU Stats.Monitor.HighDensity";
+const THEME = "JRW GPU Stats.Monitor.Theme";
+const TRANSPARENT = "JRW GPU Stats.Monitor.TransparentBackground";
+const DEFAULT_THEME = "ComfyUI";
 const POSITION = ID + ".position";
 const GRIP_HINT = "Drag to move · Drag either edge to resize";
 let enabled = true;
 let highDensity = true;
+let theme = DEFAULT_THEME;
+let transparent = false;
 let updateLayout;
 const dash = "—";
 let seconds = DEFAULT_SECONDS;
@@ -40,6 +45,17 @@ function changeDensity(value) {
     updateLayout?.();
 }
 
+function changeTheme(value) {
+    theme = value === "jrw" ? "jrw" : DEFAULT_THEME;
+    const host = document.getElementById(ID);
+    if (host) host.dataset.theme = theme;
+}
+
+function changeTransparency(value) {
+    transparent = value === true;
+    document.getElementById(ID)?.toggleAttribute("data-transparent", transparent);
+}
+
 function row(id, name) {
     return `<div class="row" id="${id}">
         <span class="label">${name}</span>
@@ -51,6 +67,8 @@ function row(id, name) {
 function createPanel() {
     const host = document.createElement("aside");
     host.id = ID;
+    host.dataset.theme = theme;
+    host.toggleAttribute("data-transparent", transparent);
     host.setAttribute("aria-label", "JRW GPU Stats");
     const root = host.attachShadow({ mode: "open" });
     // Only static labels enter this markup. Sensor readings use textContent.
@@ -246,6 +264,21 @@ app.registerExtension({
         defaultValue: true,
         onChange: showOverlay,
     }, {
+        id: THEME,
+        name: "Theme",
+        tooltip: "Follow ComfyUI’s colors or use the original jrw dark palette.",
+        type: "combo",
+        options: [DEFAULT_THEME, "jrw"],
+        defaultValue: DEFAULT_THEME,
+        onChange: changeTheme,
+    }, {
+        id: TRANSPARENT,
+        name: "Transparent background",
+        tooltip: "Hide the panel background, outer border and shadow while keeping the readings visible.",
+        type: "boolean",
+        defaultValue: false,
+        onChange: changeTransparency,
+    }, {
         id: DENSITY,
         name: "High density",
         tooltip: "Tighten spacing and show power beside GPU core usage in stacked and two-column layouts.",
@@ -266,6 +299,8 @@ app.registerExtension({
         if (document.getElementById(ID)) return;
         const settings = app.extensionManager?.setting;
         showOverlay(settings?.get(ENABLED) ?? enabled);
+        changeTheme(settings?.get(THEME) ?? theme);
+        changeTransparency(settings?.get(TRANSPARENT) ?? transparent);
         changeDensity(settings?.get(DENSITY) ?? highDensity);
         changeInterval(settings?.get(SETTING) ?? seconds);
         poll(createPanel());
