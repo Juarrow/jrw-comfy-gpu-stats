@@ -1,6 +1,6 @@
 [project]
 name = "jrw-gpu-stats"
-version = "1.0.0"
+version = "1.1.0"
 description = "A zero-dependencies ComfyUI overlay for CPU and RAM usage, GPU load, VRAM, temperature and power. Supports NVIDIA CUDA and AMD ROCm/HIP (experimental)."
 license = { file = "LICENSE" }
 dependencies = []
