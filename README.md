@@ -1,12 +1,16 @@
 # JRW GPU Stats
 
-A read-only ComfyUI overlay for CPU, RAM and the primary NVIDIA GPU. GPU activity, VRAM, temperature and board power stay visible together. It registers no workflow nodes and adds no Python or JavaScript packages.
+A read-only ComfyUI overlay for CPU, RAM and the primary NVIDIA or AMD GPU. It displays GPU activity, VRAM, temperature and power when available. It registers no workflow nodes and adds no Python or JavaScript packages.
 
 ## Supported systems
 
-At startup JRW GPU Stats checks whether ComfyUI's primary device uses NVIDIA CUDA and can be identified through NVML. On CPU, AMD, Intel, Apple Silicon or a system without a matching NVML device, the extension stays off. It registers no overlay, settings or stats route and does no polling. A saved “on” preference cannot override this check.
+At startup JRW GPU Stats checks the primary device selected by ComfyUI.
 
-After changing devices or restoring NVML access, restart ComfyUI and reload the browser tab to check again. Individual missing sensors on a supported device still show a dash.
+- **NVIDIA CUDA** requires a matching NVML device. In Docker or RunPod the container needs NVIDIA GPU access and the `utility` driver capability.
+- **AMD ROCm/HIP** uses PyTorch's selected HIP device. On Linux, a unique PCI match allows read-only access to the AMDGPU driver's activity, VRAM, temperature and power counters under `/sys`. Some integrated GPUs report power for the entire chip, including the CPU.
+- **AMD with limited sensor access** can still show the GPU model and HIP memory usage. This includes Windows HIP builds and containers without GPU sensor files. Activity, temperature and power show dashes when unavailable. No additional monitoring package is required.
+
+On CPU, DirectML, Intel, Apple Silicon or a failed startup probe, the extension stays off. It registers no overlay, settings or stats route and does no polling. A saved “on” preference cannot override this check. Restart ComfyUI and reload the browser tab after changing devices or restoring driver access.
 
 ## Install
 
@@ -23,6 +27,5 @@ To uninstall, remove this directory from `custom_nodes`, restart ComfyUI and rel
 ## Reading the panel
 
 - CPU and RAM reflect the server's view of the system, including other processes. In a container this can include host resources beyond the container quota. RAM in use is total minus available. Memory values use binary units (GiB).
-- The GPU label shows ComfyUI's CUDA index and the model name when available. UUID or unique PCI identity ties the readings to that device even when CUDA renumbers the cards. The readings include other work using the same card.
+- The GPU label shows ComfyUI's device index and the model name when available. Physical sensor readings use a UUID or unique PCI match. When AMD driver memory counters are missing, the overlay uses total minus free memory from the selected HIP device. Memory accounting can differ between the driver and HIP.
 - A dash means no valid reading. A missing sensor leaves other readings active. If the connection drops, the panel clears old values and retries. Hidden tabs stop polling.
-- GPU support requires an NVIDIA driver with NVML. For Docker or RunPod the container needs NVIDIA GPU access and the `utility` driver capability. Check `nvidia-smi` in the same environment as ComfyUI. No separate port or monitoring process is needed.

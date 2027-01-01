@@ -128,7 +128,8 @@ class Nvml:
                 match = dev
         return match
 
-    def read(self, props):
+    def read(self, props, index=None):
+        # Only HIP memory queries use the PyTorch index. NVML needs physical identity.
         dev = self._find(props)
         if not dev:
             return {}
