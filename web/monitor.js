@@ -8,7 +8,7 @@ const DENSITY = "JRW GPU Stats.Monitor.HighDensity";
 const POSITION = ID + ".position";
 const GRIP_HINT = "Drag to move · Drag either edge to resize";
 let enabled = true;
-let highDensity = false;
+let highDensity = true;
 let updateLayout;
 const dash = "—";
 let seconds = DEFAULT_SECONDS;
@@ -34,7 +34,7 @@ function showOverlay(value) {
 }
 
 function changeDensity(value) {
-    const next = value === true;
+    const next = value !== false;
     if (highDensity === next) return;
     highDensity = next;
     updateLayout?.();
@@ -250,7 +250,7 @@ app.registerExtension({
         name: "High density",
         tooltip: "Tighten spacing and show power beside GPU core usage in stacked and two-column layouts.",
         type: "boolean",
-        defaultValue: false,
+        defaultValue: true,
         onChange: changeDensity,
     }, {
         id: SETTING,
