@@ -2,6 +2,11 @@ name: Publish to Comfy Registry
 
 on:
   workflow_dispatch:
+    inputs:
+      changelog:
+        description: "Release notes shown under Updates in the Comfy Registry"
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -21,6 +26,8 @@ jobs:
 
       - name: Publish the version in pyproject.toml
         uses: Comfy-Org/publish-node-action@d2366e7abb6ab16f3bb03e3520ae25c8cf749bc9
+        env:
+          COMFY_NODE_CHANGELOG: ${{ inputs.changelog }}
         with:
           # Keep the SHA-256 compatible checkout above.
           skip_checkout: "true"
