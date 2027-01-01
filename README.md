@@ -14,4 +14,4 @@ git clone https://github.com/Juarrow/jrw-comfy-gpu-stats.git jrw-gpu-stats
 
 ## Controls
 
-Drag the header to move or either edge to resize. In **Settings → JRW GPU Stats → Monitor**, toggle the overlay, enable high density or set the refresh interval (1–10 seconds).
+Drag the header to move or either edge to resize. In **Settings → JRW GPU Stats → Monitor**, toggle the overlay, enable high density or set the refresh interval (1–10 seconds, default 3).

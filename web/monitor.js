@@ -2,6 +2,7 @@ import { app } from "../../scripts/app.js";
 
 const ID = "jrw-gpu-stats";
 const SETTING = "JRW GPU Stats.Monitor.RefreshSeconds";
+const DEFAULT_SECONDS = 3;
 const ENABLED = "JRW GPU Stats.Monitor.Enabled";
 const DENSITY = "JRW GPU Stats.Monitor.HighDensity";
 const POSITION = ID + ".position";
@@ -10,12 +11,12 @@ let enabled = true;
 let highDensity = false;
 let updateLayout;
 const dash = "—";
-let seconds = 1;
+let seconds = DEFAULT_SECONDS;
 let refresh;
 
 function wholeSeconds(value) {
-    const n = Math.round(Number(value));
-    return Number.isFinite(n) ? Math.min(10, Math.max(1, n)) : 1;
+    const n = Math.round(Number(value ?? DEFAULT_SECONDS));
+    return Number.isFinite(n) ? Math.min(10, Math.max(1, n)) : DEFAULT_SECONDS;
 }
 
 function changeInterval(value) {
@@ -258,7 +259,7 @@ app.registerExtension({
         tooltip: "Choose a whole number of seconds from 1 to 10.",
         attrs: { min: 1, max: 10, step: 1 },
         migrateDeprecatedValue: wholeSeconds,
-        defaultValue: 1,
+        defaultValue: DEFAULT_SECONDS,
         onChange: changeInterval,
     }],
     setup() {
