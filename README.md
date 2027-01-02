@@ -1,6 +1,6 @@
 # JRW GPU Stats
 
-A lightweight, zero-dependencies hardware monitoring overlay that fits into your ComfyUI workspace without taking over your toolbar.
+Lightweight zero-dependencies hardware monitor for ComfyUI with live GPU, VRAM, CPU, RAM, temperature and power readings.
 
 ![JRW GPU Stats overlay showing CPU, RAM and RTX 5090 Laptop GPU readings on the ComfyUI canvas](docs/screenshots/overlay.png)
 
