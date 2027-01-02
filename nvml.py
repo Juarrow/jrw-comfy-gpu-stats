@@ -17,6 +17,10 @@ class Utilization(C.Structure):
     _fields_ = [("gpu", U32), ("memory", U32)]
 
 
+class LegacyMemory(C.Structure):
+    _fields_ = [("total", U64), ("free", U64), ("used", U64)]
+
+
 class Memory(C.Structure):
     _fields_ = [("version", U32), ("total", U64), ("reserved", U64),
                 ("free", U64), ("used", U64)]
@@ -89,7 +93,9 @@ class Nvml:
         self._pci = _bind(lib, "DeviceGetPciInfo_v3", Device, Ptr(PciInfo))
         self._util = _bind(lib, "DeviceGetUtilizationRates", Device, Ptr(Utilization))
         self._memory = _bind(lib, "DeviceGetMemoryInfo_v2", Device, Ptr(Memory))
+        self._legacy_memory = _bind(lib, "DeviceGetMemoryInfo", Device, Ptr(LegacyMemory))
         self._temp = _bind(lib, "DeviceGetTemperatureV", Device, Ptr(Temperature))
+        self._legacy_temp = _bind(lib, "DeviceGetTemperature", Device, C.c_int, Ptr(U32))
         self._power = _bind(lib, "DeviceGetPowerUsage", Device, Ptr(U32))
         if self._shutdown is None or not _ok(_bind(lib, "Init_v2")):
             raise OSError("NVML initialization failed")
@@ -138,11 +144,22 @@ class Nvml:
         if _ok(self._util, dev, C.byref(util)) and util.gpu <= 100:
             result["load"] = util.gpu
         mem = Memory(version=(2 << 24) | C.sizeof(Memory))
-        if _ok(self._memory, dev, C.byref(mem)) and mem.total and mem.used <= mem.total:
+        if not _ok(self._memory, dev, C.byref(mem)):
+            mem = LegacyMemory()
+            if not _ok(self._legacy_memory, dev, C.byref(mem)):
+                mem = None
+        if mem is not None and mem.total and mem.used <= mem.total:
             result.update(used=mem.used, total=mem.total)
+            # v2 can report reserved memory separately from allocated memory.
+            if mem.free <= mem.total:
+                result["free"] = mem.free
         temp = Temperature(version=(1 << 24) | C.sizeof(Temperature), sensor=0)
         if _ok(self._temp, dev, C.byref(temp)):
             result["temperature"] = temp.value
+        else:
+            value = U32()
+            if _ok(self._legacy_temp, dev, 0, C.byref(value)):
+                result["temperature"] = value.value
         power = U32()
         if _ok(self._power, dev, C.byref(power)):
             result["watts"] = power.value / 1000

@@ -20,7 +20,8 @@ class Monitor:
         self._pending = None
         self._driver = None
         self._retry_at = {}
-        self._last = None
+        self._system = {}
+        self._samples = {}
         self._sampled_at = None
 
     async def snapshot(self, index):
@@ -38,13 +39,21 @@ class Monitor:
     def _sample(self, index):
         now = time.monotonic()
         age = now - self._sampled_at if self._sampled_at is not None else float("inf")
-        if age < 0.45 and self._last["gpu"]["index"] == index:
-            return self._last
+        if age >= 0.45:
+            # Share one CPU delta across tabs, even when they watch different GPUs.
+            # The first delta after an idle period isn't a live reading.
+            cpu = psutil.cpu_percent(interval=None)
+            memory = getattr(psutil, "memory_physical", None) or psutil.virtual_memory
+            ram = memory()
+            self._system = {
+                "cpu": cpu if age <= 15 else None,
+                "ram": {"used": ram.total - ram.available, "total": ram.total},
+            }
+            self._sampled_at = now
+            self._samples.clear()
+        if index in self._samples:
+            return self._samples[index]
 
-        # psutil computes a delta per calling thread. Prime it again after idle.
-        cpu = psutil.cpu_percent(interval=None)
-        memory = getattr(psutil, "memory_physical", None) or psutil.virtual_memory
-        ram = memory()
         gpu = dict(index=index, name=None, load=None, used=None, total=None, temperature=None, watts=None)
         if index is not None:
             retry_at, last_name = self._retry_at.get(index, (0, None))
@@ -53,13 +62,8 @@ class Monitor:
             else:
                 self._read_gpu(index, gpu, now)
 
-        self._last = {
-            "cpu": cpu if age <= 15 else None,
-            "ram": {"used": ram.total - ram.available, "total": ram.total},
-            "gpu": gpu,
-        }
-        self._sampled_at = now
-        return self._last
+        self._samples[index] = {**self._system, "gpu": gpu}
+        return self._samples[index]
 
     def _read_gpu(self, index, gpu, now):
         try:
@@ -68,15 +72,25 @@ class Monitor:
             gpu["name"] = name if isinstance(name, str) else None
             if self._driver is None:
                 self._driver = (self._driver_factory or Nvml)()
-            gpu.update(self._driver.read(properties, index))
+            readings = self._driver.read(properties, index)
+            if not readings:
+                raise OSError("No GPU sensors available")
+            gpu.update(readings)
             self._retry_at.pop(index, None)
         except Exception as error:
             # Keep only the model name during backoff, never stale readings.
             self._retry_at[index] = (now + 30, gpu["name"])
             log.debug("JRW GPU Stats: %s", error)
+            self._close_driver()
+
+    def _close_driver(self):
+        if self._driver is not None:
+            driver, self._driver = self._driver, None
+            try:
+                driver.close()
+            except Exception:
+                log.debug("JRW GPU Stats driver shutdown failed", exc_info=True)
 
     def close(self):
         self._worker.shutdown(wait=True)
-        if self._driver is not None:
-            self._driver.close()
-            self._driver = None
+        self._close_driver()

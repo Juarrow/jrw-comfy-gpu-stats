@@ -1,5 +1,6 @@
 """Register the stats route and overlay only for a supported primary GPU."""
 
+import asyncio
 import atexit
 import logging
 
@@ -26,6 +27,19 @@ def _primary_index():
     except Exception as error:
         log.debug("JRW GPU Stats device lookup failed: %s", error)
         return None
+
+
+def _gpu_list():
+    """List PyTorch-visible GPUs without changing devices or sampling sensors."""
+    devices = []
+    for index in range(torch.cuda.device_count()):
+        try:
+            name = torch.cuda.get_device_properties(index).name
+        except Exception as error:
+            log.debug("JRW GPU Stats could not identify GPU %s: %s", index, error)
+            name = None
+        devices.append({"index": index, "name": name.strip() if isinstance(name, str) else ""})
+    return devices
 
 
 def _select_driver():
@@ -61,9 +75,24 @@ if _driver is not None:
     _monitor = Monitor(torch.cuda.get_device_properties, _driver)
     atexit.register(_monitor.close)
 
+    @PromptServer.instance.routes.get("/jrw-gpu-stats/devices")
+    async def devices(request):
+        data = await asyncio.to_thread(_gpu_list)
+        return web.json_response(data, headers={"Cache-Control": "no-store"})
+
     @PromptServer.instance.routes.get("/jrw-gpu-stats/stats")
     async def stats(request):
-        data = await _monitor.snapshot(_primary_index())
+        selection = request.query.get("gpu")
+        if selection is None:
+            index = _primary_index()
+        else:
+            # Only expose PyTorch-visible ordinals. Never switch ComfyUI's device.
+            if not (selection.isascii() and selection.isdecimal() and len(selection) <= 5):
+                raise web.HTTPBadRequest(text="Invalid GPU index")
+            index = int(selection)
+            if index >= torch.cuda.device_count():
+                raise web.HTTPBadRequest(text="GPU is not visible to ComfyUI")
+        data = await _monitor.snapshot(index)
         return web.json_response(data, headers={"Cache-Control": "no-store"})
 else:
     # Without WEB_DIRECTORY ComfyUI never loads the settings or polling code.
