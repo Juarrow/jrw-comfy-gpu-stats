@@ -404,13 +404,13 @@ function createPanel() {
 }
 
 function positionPanel(host, grip) {
-    const minWidth = 232, defaultWidth = 458, lineWidth = 860, maxWidth = 920;
-    const clampWidth = (px, limit = innerWidth) => Math.min(limit, maxWidth, Math.max(minWidth, px));
+    const minWidth = 232, defaultWidth = 458, lineWidth = 860;
+    const clampWidth = (px, limit = innerWidth) => Math.min(limit, Math.max(minWidth, px));
     let pos, drag, width = defaultWidth;
     try {
         const saved = JSON.parse(localStorage.getItem(POSITION));
         if (Number.isFinite(saved?.x) && Number.isFinite(saved?.y)) pos = saved;
-        if (Number.isFinite(saved?.width)) width = clampWidth(saved.width, maxWidth);
+        if (Number.isFinite(saved?.width)) width = Math.max(minWidth, saved.width);
     } catch { /* Storage is optional. */ }
 
     function place() {

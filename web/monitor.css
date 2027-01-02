@@ -201,7 +201,17 @@ i { display: block; width: 0; height: 100%; background: var(--jrw-accent); }
     border-top: 1px solid var(--jrw-divider);
     padding-top: 4px;
 }
+/* Keep the readings, peak controls and graphs together as three wrapping groups. */
+:host([data-layout="line"]) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 10px;
+    padding-inline: calc(var(--edge-width) + 5px);
+}
 :host([data-layout="line"]) .panel {
+    flex: 1 1 830px;
+    margin-inline: 0;
     display: flex;
     align-items: center;
     gap: 8px;
@@ -230,7 +240,6 @@ i { display: block; width: 0; height: 100%; background: var(--jrw-accent); }
 :host([data-layout="line"]) .track {
     flex: 1 1 0;
     min-width: 36px;
-    max-width: 56px;
 }
 :host([data-layout="rows"]) .track {
     flex: 1 1 0;
@@ -281,8 +290,8 @@ i { display: block; width: 0; height: 100%; background: var(--jrw-accent); }
     padding-block: 4px;
 }
 #peak, #graphs, .graph { display: flex; align-items: center; gap: 8px; }
+#peak { white-space: nowrap; }
 #peak .label { width: auto; }
-#peak-value { margin-left: auto; }
 #peak button {
     position: relative;
     z-index: 1;
@@ -297,7 +306,17 @@ i { display: block; width: 0; height: 100%; background: var(--jrw-accent); }
     cursor: pointer;
 }
 #peak button:hover, #peak button:focus-visible { color: var(--jrw-hover); }
-#peak:not([hidden]) + #graphs { margin-top: 4px; }
+:host(:not([data-layout="line"])) #peak:not([hidden]) + #graphs { margin-top: 4px; }
+:host([data-layout="line"]) #extras { display: contents; }
+:host([data-layout="line"]) #peak {
+    /* Reserve space for a three-digit GiB reading so samples never shift rows. */
+    flex: 0 0 168px;
+    padding-block: 2px;
+}
+:host([data-layout="line"]) #graphs {
+    flex: 1 1 280px;
+    padding-block: 3px;
+}
 .graph { flex: 1; min-width: 0; gap: 4px; }
 .plot {
     position: relative;

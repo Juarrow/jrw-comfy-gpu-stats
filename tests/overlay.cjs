@@ -150,7 +150,7 @@ async function run(browser) {
     assert.equal(graph.split("L").length, 21);
     assert.equal(await level("#vram"), "warning");
     assert.match(await page.evaluate(() => getComputedStyle(el("#vram .value"), "::before").content), /▲/);
-    for (const width of [232, 426, 458, 704, 860]) {
+    for (const width of [232, 426, 458, 676, 704, 860, 920, 1050, 1360]) {
         await page.setViewportSize({ width, height: 800 });
         await page.evaluate(width => {
             const edge = el(".right");
@@ -164,6 +164,19 @@ async function run(browser) {
             window.dispatchEvent(new Event("resize"));
         }, width);
         assert.equal(await page.evaluate(() => host.offsetWidth), width);
+        const layout = await page.evaluate(() => {
+            const rect = selector => el(selector).getBoundingClientRect();
+            const center = selector => rect(selector).top + rect(selector).height / 2;
+            return {
+                gap: rect("#peak-value").left - rect("#peak .label").right,
+                resetGap: rect("#peak button").left - rect("#peak-value").right,
+                peakInline: Math.abs(center("#peak") - center("#power")) < 1,
+                graphsInline: Math.abs(center("#graphs") - center("#power")) < 1,
+            };
+        });
+        assert.ok(layout.gap >= 0 && layout.gap <= 10 && layout.resetGap <= 10);
+        assert.equal(layout.peakInline, width >= 1050);
+        assert.equal(layout.graphsInline, width >= 1360);
         if (process.env.OVERLAY_PREVIEWS) {
             await page.locator("#jrw-gpu-stats").screenshot({
                 path: path.join(process.env.OVERLAY_PREVIEWS, width + ".png"), timeout: 3000,
@@ -173,6 +186,32 @@ async function run(browser) {
             .filter(n => n.scrollWidth > n.clientWidth + 1).map(n => n.id || n.className));
         assert.deepEqual(clipped, [], "Clipped at " + width + "px: " + clipped);
     }
+    // Resize the same configuration as the compact overlay with peak VRAM enabled.
+    await set({ History: false, FreeVram: true, Indicators: false });
+    await update({ temperature: 63, load: 99, watts: 149, used: 12.6 * 2 ** 30, free: 11.3 * 2 ** 30 });
+    const overlay = page.locator("#jrw-gpu-stats");
+    const resize = async width => {
+        const bounds = await overlay.boundingBox();
+        const y = bounds.y + bounds.height / 2;
+        await page.mouse.move(bounds.x + bounds.width - 4, y);
+        await page.mouse.down();
+        await page.mouse.move(bounds.x + width, y, { steps: 6 });
+        await page.mouse.up();
+        assert.equal(await page.evaluate(() => host.offsetWidth), width);
+        assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("jrw-gpu-stats.position")).width), width);
+    };
+    for (const width of [676, 920, 1100]) {
+        await resize(width);
+        if (process.env.OVERLAY_PREVIEWS) {
+            await overlay.screenshot({ path: path.join(process.env.OVERLAY_PREVIEWS, "peak-" + width + ".png") });
+        }
+    }
+    assert.ok(await page.evaluate(() => host.offsetHeight < 26));
+    const reset = await page.locator("#peak button").boundingBox();
+    await page.mouse.click(reset.x + reset.width / 2, reset.y + reset.height / 2);
+    assert.equal(await read("#peak-value"), "—");
+    await set({ HighDensity: false });
+    assert.ok(await page.evaluate(() => host.offsetHeight < 36 && el(".panel").scrollWidth <= el(".panel").clientWidth));
     await page.evaluate(() => extension.commands.find(c => c.id.endsWith("ResetPosition")).function());
     assert.equal(await page.evaluate(() => host.offsetWidth), 458);
     await set({ HighDensity: false, TransparentBackground: true, ShowTemp: false, History: false });

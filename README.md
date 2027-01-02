@@ -29,7 +29,9 @@ git clone https://github.com/Juarrow/jrw-comfy-gpu-stats.git jrw-gpu-stats
 
 ## Controls
 
-Drag the header to move or either edge to resize. Double-click the header to reset the position and width. **Lock position and size** disables dragging, resizing and double-click reset. The **JRW GPU Stats — Reset position and size** command still works while locked.
+Drag the header to move or either edge to resize up to the width of the window. As the overlay widens, the peak VRAM controls and then the history graphs move onto the same line as the readings.
+
+Double-click the header to reset the position and width. **Lock position and size** disables dragging, resizing and double-click reset. The **JRW GPU Stats — Reset position and size** command still works while locked.
 
 Open **Settings → JRW GPU Stats** to customize the overlay.
 
